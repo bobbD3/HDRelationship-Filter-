@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Relationship Filter Checklist</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: rgba(15, 23, 42, 0.78);
+        --panel-2: rgba(30, 41, 59, 0.75);
+        --border: rgba(148, 163, 184, 0.22);
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --good: #22c55e;
+        --warn: #f59e0b;
+        --bad: #ef4444;
+        --accent: #38bdf8;
+        --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+        --radius: 22px;
+      }
+
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(56, 189, 248, 0.16), transparent 28%),
+          radial-gradient(circle at top right, rgba(34, 197, 94, 0.12), transparent 24%),
+          linear-gradient(180deg, #020617 0%, #0f172a 100%);
+        color: var(--text);
+        min-height: 100%;
+      }
+      body { padding: 24px; }
+      .container { max-width: 1120px; margin: 0 auto; }
+      .hero, .card, .result-card, .summary-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(14px);
+      }
+      .hero { padding: 28px; margin-bottom: 24px; }
+      .hero-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.12);
+        color: #bae6fd;
+        font-size: 0.9rem;
+        margin-bottom: 14px;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: clamp(2rem, 4vw, 3.1rem);
+        line-height: 1.05;
+      }
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 1rem;
+        line-height: 1.65;
+        max-width: 760px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(310px, 0.95fr);
+        gap: 22px;
+        align-items: start;
+      }
+      .left-col { display: grid; gap: 18px; }
+      .card { padding: 22px; }
+      .section-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+      .section-title-wrap h2 { margin: 0 0 6px; font-size: 1.25rem; }
+      .section-title-wrap p { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.55; }
+      .section-score {
+        min-width: 86px;
+        text-align: center;
+        border-radius: 16px;
+        padding: 10px 12px;
+        background: rgba(148, 163, 184, 0.1);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+      }
+      .section-score strong { display: block; font-size: 1.15rem; }
+      .section-score span { font-size: 0.82rem; color: var(--muted); }
+      .items { display: grid; gap: 12px; }
+      .item {
+        background: var(--panel-2);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        border-radius: 18px;
+        padding: 14px;
+        transition: transform 0.18s ease, border-color 0.18s ease;
+      }
+      .item:hover { transform: translateY(-1px); border-color: rgba(56, 189, 248, 0.26); }
+      .item-label { display: block; font-weight: 600; line-height: 1.45; margin-bottom: 12px; }
+      .choices { display: flex; flex-wrap: wrap; gap: 10px; }
+      .choice-btn, .action-btn {
+        appearance: none;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        background: rgba(15, 23, 42, 0.72);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 10px 14px;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      }
+      .action-btn { border-radius: 14px; padding: 12px 16px; background: rgba(15, 23, 42, 0.75); }
+      .choice-btn:hover, .action-btn:hover { transform: translateY(-1px); }
+      .action-btn:hover { border-color: rgba(56, 189, 248, 0.38); }
+      .choice-btn.good.active { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.62); color: #dcfce7; }
+      .choice-btn.neutral.active { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.6); color: #fef3c7; }
+      .choice-btn.bad.active { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.62); color: #fee2e2; }
+      .sticky-col { position: sticky; top: 20px; display: grid; gap: 18px; }
+      .result-card, .summary-card { padding: 22px; }
+      .progress-wrap { margin: 12px 0 18px; }
+      .progress-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 0.92rem;
+        margin-bottom: 8px;
+      }
+      .progress-bar {
+        width: 100%;
+        height: 12px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.14);
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--accent), var(--good));
+        transition: width 0.35s ease;
+      }
+      .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        font-weight: 700;
+        margin-bottom: 14px;
+      }
+      .status-strong { background: rgba(34, 197, 94, 0.16); color: #dcfce7; border: 1px solid rgba(34, 197, 94, 0.38); }
+      .status-caution { background: rgba(245, 158, 11, 0.16); color: #fef3c7; border: 1px solid rgba(245, 158, 11, 0.38); }
+      .status-stop { background: rgba(239, 68, 68, 0.16); color: #fee2e2; border: 1px solid rgba(239, 68, 68, 0.38); }
+      .result-card h3, .summary-card h3 { margin: 0 0 12px; font-size: 1.15rem; }
+      .result-text, .summary-card p, .summary-card li { color: var(--muted); line-height: 1.65; margin: 0; }
+      .result-subtitle { margin: 6px 0 0; color: var(--muted); line-height: 1.6; font-size: 0.94rem; }
+      .result-divider { height: 1px; background: rgba(148, 163, 184, 0.12); margin: 18px 0; }
+      .detail-grid { display: grid; gap: 12px; margin-top: 18px; }
+      .detail-card {
+        background: rgba(15, 23, 42, 0.62);
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        border-radius: 16px;
+        padding: 14px;
+      }
+      .detail-card h4 { margin: 0 0 8px; font-size: 0.98rem; }
+      .detail-card p { margin: 0; color: var(--muted); line-height: 1.62; font-size: 0.92rem; }
+      .focus-list { margin: 10px 0 0; padding-left: 18px; color: var(--muted); }
+      .focus-list li { margin-bottom: 8px; line-height: 1.55; }
+      .section-breakdown { margin-top: 18px; display: grid; gap: 10px; }
+      .breakdown-row {
+        background: rgba(15, 23, 42, 0.45);
+        border: 1px solid rgba(148, 163, 184, 0.1);
+        border-radius: 14px;
+        padding: 12px 14px;
+      }
+      .breakdown-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 6px;
+      }
+      .breakdown-head strong { font-size: 0.95rem; }
+      .breakdown-head span { color: var(--muted); font-size: 0.88rem; }
+      .breakdown-row p { margin: 0; color: var(--muted); line-height: 1.58; font-size: 0.9rem; }
+      .score-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .metric {
+        background: rgba(15, 23, 42, 0.62);
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        border-radius: 16px;
+        padding: 14px;
+      }
+      .metric span { display: block; color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; }
+      .metric strong { font-size: 1.35rem; }
+      .mini-list { margin: 0; padding-left: 18px; }
+      .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+      .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.62);
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+      .dot { width: 10px; height: 10px; border-radius: 50%; }
+      .dot.good { background: var(--good); }
+      .dot.neutral { background: var(--warn); }
+      .dot.bad { background: var(--bad); }
+
+      @media (max-width: 980px) {
+        .layout { grid-template-columns: 1fr; }
+        .sticky-col { position: static; }
+      }
+      @media (max-width: 640px) {
+        body { padding: 14px; }
+        .hero, .card, .result-card, .summary-card { border-radius: 18px; padding: 18px; }
+        .section-top { flex-direction: column; }
+        .score-grid { grid-template-columns: 1fr; }
+        .choice-btn, .action-btn { width: 100%; justify-content: center; }
+        .choices, .actions { flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <section class="hero">
+        <div class="hero-top">
+          <div class="eyebrow" id="eyebrow">Relationship Filter · Bobby Edition</div>
+          <button class="action-btn" id="langToggleBtn" type="button">🇧🇬 BG</button>
+        </div>
+        <h1 id="heroTitle">Spot calm, clarity, and respect faster</h1>
+        <p><span id="heroDesc">Use this quick checklist after any interaction. Tap one answer for each line, and the page will calculate whether the connection looks healthy, mixed, or draining for your energy.</span></p>
+        <div class="legend" id="legend">
+          <span id="legendGood"><i class="dot good"></i> Good / aligned</span>
+          <span id="legendNeutral"><i class="dot neutral"></i> Neutral / unclear</span>
+          <span id="legendBad"><i class="dot bad"></i> Bad / warning</span>
+        </div>
+      </section>
+
+      <div class="layout">
+        <div class="left-col" id="sections-root"></div>
+
+        <aside class="sticky-col">
+          <section class="result-card">
+            <div id="statusBadge" class="status-badge status-caution">Start answering</div>
+            <h3 id="resultHeading">Your result</h3>
+            <p class="result-text" id="resultText">Fill out the checklist and this panel will tell you whether this person looks calm and aligned for you, mixed and worth watching, or emotionally costly.</p>
+            <p class="result-subtitle" id="resultSubtitle">You will also get a clearer explanation of what the score means, what may be working, what may be risky, and how to move forward.</p>
+
+            <div class="progress-wrap">
+              <div class="progress-meta">
+                <span id="completionLabel">Completion</span>
+                <strong id="completionText">0%</strong>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            </div>
+
+            <div class="score-grid">
+              <div class="metric"><span id="metricGoodLabel">Good</span><strong id="goodCount">0</strong></div>
+              <div class="metric"><span id="metricNeutralLabel">Neutral</span><strong id="neutralCount">0</strong></div>
+              <div class="metric"><span id="metricBadLabel">Bad</span><strong id="badCount">0</strong></div>
+            </div>
+
+            <div class="score-grid">
+              <div class="metric"><span id="metricTotalLabel">Total score</span><strong id="totalScore">0</strong></div>
+              <div class="metric"><span id="metricMaxLabel">Max score</span><strong id="maxScore">0</strong></div>
+              <div class="metric"><span id="metricHardStopLabel">Hard-stop hits</span><strong id="hardStopCount">0</strong></div>
+            </div>
+
+            <div class="result-divider"></div>
+
+            <div class="detail-grid">
+              <div class="detail-card">
+                <h4 id="meaningHeading">What this usually means</h4>
+                <p id="meaningText">Answering the checklist will show whether this dynamic feels grounded, mixed, or emotionally expensive for you.</p>
+              </div>
+              <div class="detail-card">
+                <h4 id="patternHeading">Most likely pattern</h4>
+                <p id="patternText">The app will identify whether the connection looks calm and reciprocal, inconsistent and unclear, or intense in a way that may cost you energy.</p>
+              </div>
+              <div class="detail-card">
+                <h4 id="nextStepHeading">Best next move</h4>
+                <p id="nextStepText">Once enough answers are filled, you will see whether to keep exploring, slow down and observe, or step back early.</p>
+              </div>
+            </div>
+
+            <div class="section-breakdown" id="sectionBreakdown"></div>
+
+            <div class="detail-card" style="margin-top: 18px;">
+              <h4 id="focusHeading">Focus points</h4>
+              <ul class="focus-list" id="focusList">
+                <li>Complete the checklist to unlock the detailed interpretation.</li>
+              </ul>
+            </div>
+
+            <div class="actions">
+              <button class="action-btn" id="resetBtn" type="button">Reset all</button>
+              <button class="action-btn" id="summaryBtn" type="button">Jump to summary</button>
+            </div>
+          </section>
+
+          <section class="summary-card" id="summarySection">
+            <h3 id="summaryHeading">How to read it</h3>
+            <ul class="mini-list" id="summaryList">
+              <li>Strong match: mostly calm, clear, respectful energy.</li>
+              <li>Caution: mixed pattern, slow down and observe longer.</li>
+              <li>Step back: recurring confusion, tension, or lack of respect.</li>
+            </ul>
+            <p id="summaryNote" style="margin-top: 12px">Words matter less than behavior. If the answers say one thing but your body feels tense, trust the tension.</p>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <script>
+      let currentLang = 'en';
+
+      const translations = {
+        en: {
+          eyebrow: 'Relationship Filter · Bobby Edition',
+          langBtn: '🇧🇬 BG',
+          heroTitle: 'Spot calm, clarity, and respect faster',
+          heroDesc: 'Use this quick checklist after any interaction. Tap one answer for each line, and the page will calculate whether the connection looks healthy, mixed, or draining for your energy.',
+          legendGood: 'Good / aligned',
+          legendNeutral: 'Neutral / unclear',
+          legendBad: 'Bad / warning',
+          resultHeading: 'Your result',
+          completionLabel: 'Completion',
+          metricGoodLabel: 'Good',
+          metricNeutralLabel: 'Neutral',
+          metricBadLabel: 'Bad',
+          metricTotalLabel: 'Total score',
+          metricMaxLabel: 'Max score',
+          metricHardStopLabel: 'Hard-stop hits',
+          meaningHeading: 'What this usually means',
+          patternHeading: 'Most likely pattern',
+          nextStepHeading: 'Best next move',
+          focusHeading: 'Focus points',
+          resetBtn: 'Reset all',
+          summaryBtn: 'Jump to summary',
+          summaryHeading: 'How to read it',
+          summaryList: [
+            'Strong match: mostly calm, clear, respectful energy.',
+            'Caution: mixed pattern, slow down and observe longer.',
+            'Step back: recurring confusion, tension, or lack of respect.'
+          ],
+          summaryNote: 'Words matter less than behavior. If the answers say one thing but your body feels tense, trust the tension.',
+          sectionScore: 'section score',
+          yes: 'Yes',
+          no: 'No',
+          unsure: 'Unsure',
+          startAnswering: 'Start answering',
+          partialResult: 'Partial result',
+          strongMatch: 'Strong match',
+          caution: 'Caution',
+          stepBack: 'Step back',
+          breakdownIncomplete: 'Still incomplete — finish this section for a more reliable read.',
+          breakdownStrong: 'Strong area — this section supports safety and alignment.',
+          breakdownMixed: 'Mixed area — not bad, but not fully settled either.',
+          breakdownWeak: 'Weak area — this section may be where the dynamic gets heavy.',
+          hardStopFallback: 'One or more core areas are weak.',
+          focusDefault: ['Complete the checklist to unlock the detailed interpretation.']
+        },
+        bg: {
+          eyebrow: 'Филтър за връзки · Bobby',
+          langBtn: '🇬🇧 EN',
+          heroTitle: 'Разпознай по-бързо спокойствие, яснота и уважение',
+          heroDesc: 'Използвай този бърз чеклист след всяко взаимодействие. Избери отговор за всеки ред и страницата ще покаже дали връзката изглежда стабилна, смесена или изтощаваща за енергията ти.',
+          legendGood: 'Добро / в синхрон',
+          legendNeutral: 'Неутрално / неясно',
+          legendBad: 'Лошо / предупреждение',
+          resultHeading: 'Твоят резултат',
+          completionLabel: 'Попълване',
+          metricGoodLabel: 'Добри',
+          metricNeutralLabel: 'Неутрални',
+          metricBadLabel: 'Лоши',
+          metricTotalLabel: 'Общ резултат',
+          metricMaxLabel: 'Максимум',
+          metricHardStopLabel: 'Силни червени флагове',
+          meaningHeading: 'Какво обикновено означава това',
+          patternHeading: 'Най-вероятен модел',
+          nextStepHeading: 'Най-добра следваща стъпка',
+          focusHeading: 'Фокус точки',
+          resetBtn: 'Изчисти всичко',
+          summaryBtn: 'Към обобщението',
+          summaryHeading: 'Как да го четеш',
+          summaryList: [
+            'Силен match: предимно спокойно, ясно и уважително усещане.',
+            'Внимание: смесен модел, забави и наблюдавай по-дълго.',
+            'Отдръпни се: повтарящо се объркване, напрежение или липса на уважение.'
+          ],
+          summaryNote: 'Думите значат по-малко от поведението. Ако отговорите казват едно, а тялото ти усеща напрежение, вярвай на напрежението.',
+          sectionScore: 'резултат',
+          yes: 'Да',
+          no: 'Не',
+          unsure: 'Не съм сигурен',
+          startAnswering: 'Започни да отговаряш',
+          partialResult: 'Частичен резултат',
+          strongMatch: 'Силен match',
+          caution: 'Внимание',
+          stepBack: 'Отдръпни се',
+          breakdownIncomplete: 'Още не е попълнено — довърши секцията за по-надежден прочит.',
+          breakdownStrong: 'Силна зона — тази секция подкрепя сигурност и синхрон.',
+          breakdownMixed: 'Смесена зона — не е лошо, но не е напълно стабилно.',
+          breakdownWeak: 'Слаба зона — тук динамиката може да натежава.',
+          hardStopFallback: 'Една или повече основни зони са слаби.',
+          focusDefault: ['Попълни целия чеклист, за да отключиш подробната интерпретация.']
+        }
+      };
+
+      const sections_en = [
+        {
+          title: '1. Core Feeling',
+          description: 'Your first body-level truth. This matters more than chemistry.',
+          items: [
+            { label: 'I felt calm in my body, not tense or activated.' },
+            { label: 'I felt clear, not confused or guessing.' },
+            { label: 'I felt like myself, not adapting or performing.' },
+            { label: 'I did not overthink after the interaction.' }
+          ]
+        },
+        {
+          title: '2. Communication',
+          description: 'Check for clarity instead of mixed signals.',
+          items: [
+            { label: 'Communication felt direct and easy.' },
+            { label: 'I did not need to decode what this person meant.' },
+            { label: 'They expressed themselves clearly.' },
+            { label: 'There were no mixed signals, hot/cold patterns, or push/pull games.' }
+          ]
+        },
+        {
+          title: '3. Respect & Recognition',
+          description: 'For you this is non-negotiable.',
+          items: [
+            { label: 'They listened when I spoke.' },
+            { label: 'They showed genuine interest in my thinking.' },
+            { label: 'I did not feel the need to prove myself.' },
+            { label: 'I felt naturally respected.' }
+          ]
+        },
+        {
+          title: '4. Emotional Stability',
+          description: 'Look for proportion, steadiness, and emotional maturity.',
+          items: [
+            { label: 'Their mood felt stable, with no sudden shifts.' },
+            { label: 'There was no passive-aggressive behavior.' },
+            { label: 'I did not feel emotional pressure or tension.' },
+            { label: 'Their reactions felt proportionate, not extreme.' }
+          ]
+        },
+        {
+          title: '5. Energy Check',
+          description: 'Notice what happens to your system after the interaction.',
+          items: [
+            { label: 'I felt energized or neutral after, not drained.' },
+            { label: 'The interaction felt light, not heavy.' },
+            { label: 'There was no hidden tension underneath the conversation.' },
+            { label: 'I did not feel rushed, pressured, or cornered.' }
+          ]
+        },
+        {
+          title: '6. Independence',
+          description: 'Healthy space is a green flag, not distance.',
+          items: [
+            { label: 'They seem to have their own life and rhythm.' },
+            { label: 'I do not see signs of emotional dependency.' },
+            { label: 'There is no pressure for constant communication.' },
+            { label: 'I felt free, not obligated.' }
+          ]
+        },
+        {
+          title: '7. Hard-Stop Rules',
+          description: 'These carry extra weight. Repeated yes/no here matters a lot.',
+          items: [
+            { label: 'I feel confused most of the time around this person.', reverse: true, hardStop: true },
+            { label: 'I feel emotionally triggered often around this person.', reverse: true, hardStop: true },
+            { label: 'I keep trying to figure them out instead of feeling at ease.', reverse: true, hardStop: true },
+            { label: 'I do not feel respected consistently.', reverse: true, hardStop: true }
+          ]
+        }
+      ];
+
+      const sections_bg = [
+        {
+          title: '1. Основно усещане',
+          description: 'Първата истина от тялото ти. Това е по-важно от химията.',
+          items: [
+            { label: 'Чувствах се спокоен в тялото си, а не напрегнат или активиран.' },
+            { label: 'Чувствах яснота, а не объркване или гадаене.' },
+            { label: 'Бях себе си, без да се нагаждам или играя роля.' },
+            { label: 'Не преосмислях прекалено много след взаимодействието.' }
+          ]
+        },
+        {
+          title: '2. Комуникация',
+          description: 'Търси яснота, а не смесени сигнали.',
+          items: [
+            { label: 'Комуникацията беше директна и лесна.' },
+            { label: 'Не ми се налагаше да разчитам какво всъщност има предвид.' },
+            { label: 'Изразяваше се ясно.' },
+            { label: 'Нямаше смесени сигнали, топло-студено или игри.' }
+          ]
+        },
+        {
+          title: '3. Уважение и признание',
+          description: 'За теб това не подлежи на компромис.',
+          items: [
+            { label: 'Слушаше ме, когато говоря.' },
+            { label: 'Показваше истински интерес към начина ми на мислене.' },
+            { label: 'Не усещах нужда да се доказвам.' },
+            { label: 'Чувствах се естествено уважаван.' }
+          ]
+        },
+        {
+          title: '4. Емоционална стабилност',
+          description: 'Търси стабилност, баланс и зрялост.',
+          items: [
+            { label: 'Настроението ѝ/му беше стабилно, без резки смени.' },
+            { label: 'Нямаше пасивно-агресивно поведение.' },
+            { label: 'Не усещах емоционален натиск или напрежение.' },
+            { label: 'Реакциите бяха пропорционални, а не крайни.' }
+          ]
+        },
+        {
+          title: '5. Проверка на енергията',
+          description: 'Виж какво става със системата ти след контакта.',
+          items: [
+            { label: 'След това се чувствах добре или неутрално, а не изтощен.' },
+            { label: 'Взаимодействието беше леко, а не тежко.' },
+            { label: 'Нямаше скрито напрежение под разговора.' },
+            { label: 'Не се чувствах пришпорен, притиснат или в ъгъла.' }
+          ]
+        },
+        {
+          title: '6. Независимост',
+          description: 'Здравословното пространство е зелен флаг, не дистанция.',
+          items: [
+            { label: 'Изглежда, че има собствен живот и ритъм.' },
+            { label: 'Не виждам признаци на емоционална зависимост.' },
+            { label: 'Няма натиск за постоянна комуникация.' },
+            { label: 'Чувствах се свободен, а не задължен.' }
+          ]
+        },
+        {
+          title: '7. Силни червени флагове',
+          description: 'Тук тежестта е по-голяма. Повтаряемостта е важна.',
+          items: [
+            { label: 'Чувствам се объркан през повечето време около този човек.', reverse: true, hardStop: true },
+            { label: 'Чувствам се емоционално тригърнат често около този човек.', reverse: true, hardStop: true },
+            { label: 'Постоянно се опитвам да го/я разгадая, вместо да ми е спокойно.', reverse: true, hardStop: true },
+            { label: 'Не се чувствам уважаван последователно.', reverse: true, hardStop: true }
+          ]
+        }
+      ];
+
+      function getT() { return translations[currentLang]; }
+      function getSections() { return currentLang === 'bg' ? sections_bg : sections_en; }
+
+      const choiceMap = { good: 2, neutral: 1, bad: 0 };
+      const answers = {};
+
+      const root = document.getElementById('sections-root');
+      const progressFill = document.getElementById('progressFill');
+      const completionText = document.getElementById('completionText');
+      const goodCountEl = document.getElementById('goodCount');
+      const neutralCountEl = document.getElementById('neutralCount');
+      const badCountEl = document.getElementById('badCount');
+      const totalScoreEl = document.getElementById('totalScore');
+      const maxScoreEl = document.getElementById('maxScore');
+      const hardStopCountEl = document.getElementById('hardStopCount');
+      const statusBadge = document.getElementById('statusBadge');
+      const resultText = document.getElementById('resultText');
+      const resetBtn = document.getElementById('resetBtn');
+      const summaryBtn = document.getElementById('summaryBtn');
+      const resultSubtitle = document.getElementById('resultSubtitle');
+      const meaningText = document.getElementById('meaningText');
+      const patternText = document.getElementById('patternText');
+      const nextStepText = document.getElementById('nextStepText');
+      const focusList = document.getElementById('focusList');
+      const sectionBreakdown = document.getElementById('sectionBreakdown');
+      const langBtn = document.getElementById('langToggleBtn');
+
+      function applyStaticTranslations() {
+        const t = getT();
+        document.documentElement.lang = currentLang;
+        document.getElementById('eyebrow').textContent = t.eyebrow;
+        document.getElementById('heroTitle').textContent = t.heroTitle;
+        document.getElementById('heroDesc').textContent = t.heroDesc;
+        document.getElementById('legendGood').innerHTML = '<i class="dot good"></i> ' + t.legendGood;
+        document.getElementById('legendNeutral').innerHTML = '<i class="dot neutral"></i> ' + t.legendNeutral;
+        document.getElementById('legendBad').innerHTML = '<i class="dot bad"></i> ' + t.legendBad;
+        document.getElementById('resultHeading').textContent = t.resultHeading;
+        document.getElementById('completionLabel').textContent = t.completionLabel;
+        document.getElementById('metricGoodLabel').textContent = t.metricGoodLabel;
+        document.getElementById('metricNeutralLabel').textContent = t.metricNeutralLabel;
+        document.getElementById('metricBadLabel').textContent = t.metricBadLabel;
+        document.getElementById('metricTotalLabel').textContent = t.metricTotalLabel;
+        document.getElementById('metricMaxLabel').textContent = t.metricMaxLabel;
+        document.getElementById('metricHardStopLabel').textContent = t.metricHardStopLabel;
+        document.getElementById('meaningHeading').textContent = t.meaningHeading;
+        document.getElementById('patternHeading').textContent = t.patternHeading;
+        document.getElementById('nextStepHeading').textContent = t.nextStepHeading;
+        document.getElementById('focusHeading').textContent = t.focusHeading;
+        document.getElementById('summaryHeading').textContent = t.summaryHeading;
+        document.getElementById('summaryList').innerHTML = t.summaryList.map(item => `<li>${item}</li>`).join('');
+        document.getElementById('summaryNote').textContent = t.summaryNote;
+        resetBtn.textContent = t.resetBtn;
+        summaryBtn.textContent = t.summaryBtn;
+        langBtn.textContent = t.langBtn;
+      }
+
+      function renderSections() {
+        const sections = getSections();
+        const t = getT();
+        root.innerHTML = '';
+
+        sections.forEach((section, sectionIndex) => {
+          const card = document.createElement('section');
+          card.className = 'card';
+          const sectionId = `section-${sectionIndex}`;
+          const maxSectionScore = section.items.length * 2;
+
+          card.innerHTML = `
+            <div class="section-top">
+              <div class="section-title-wrap">
+                <h2>${section.title}</h2>
+                <p>${section.description}</p>
+              </div>
+              <div class="section-score" id="${sectionId}-score">
+                <strong>0 / ${maxSectionScore}</strong>
+                <span>${t.sectionScore}</span>
+              </div>
+            </div>
+            <div class="items" id="${sectionId}-items"></div>
+          `;
+
+          const itemsWrap = card.querySelector(`#${sectionId}-items`);
+          section.items.forEach((item, itemIndex) => {
+            const itemKey = `${sectionIndex}-${itemIndex}`;
+            const wrapper = document.createElement('div');
+            wrapper.className = 'item';
+
+            const goodLabel = item.reverse ? t.no : t.yes;
+            const badLabel = item.reverse ? t.yes : t.no;
+
+            wrapper.innerHTML = `
+              <div class="item-label">${item.label}</div>
+              <div class="choices">
+                <button class="choice-btn good ${answers[itemKey] === 'good' ? 'active' : ''}" data-key="${itemKey}" data-value="good" type="button">${goodLabel}</button>
+                <button class="choice-btn neutral ${answers[itemKey] === 'neutral' ? 'active' : ''}" data-key="${itemKey}" data-value="neutral" type="button">${t.unsure}</button>
+                <button class="choice-btn bad ${answers[itemKey] === 'bad' ? 'active' : ''}" data-key="${itemKey}" data-value="bad" type="button">${badLabel}</button>
+              </div>
+            `;
+            itemsWrap.appendChild(wrapper);
+          });
+
+          root.appendChild(card);
+        });
+
+        bindChoiceEvents();
+        updateUI();
+      }
+
+      function bindChoiceEvents() {
+        document.querySelectorAll('.choice-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const { key, value } = btn.dataset;
+            answers[key] = value;
+            document.querySelectorAll(`.choice-btn[data-key="${key}"]`).forEach((sibling) => sibling.classList.remove('active'));
+            btn.classList.add('active');
+            updateUI();
+          });
+        });
+      }
+
+      function getAllItemsMeta() {
+        const sections = getSections();
+        const items = [];
+        sections.forEach((section, sectionIndex) => {
+          section.items.forEach((item, itemIndex) => {
+            items.push({ key: `${sectionIndex}-${itemIndex}`, sectionIndex, hardStop: !!item.hardStop });
+          });
+        });
+        return items;
+      }
+
+      function updateUI() {
+        const sections = getSections();
+        const allItems = getAllItemsMeta();
+        const totalItems = allItems.length;
+        const answeredItems = allItems.filter((item) => answers[item.key]).length;
+
+        let goodCount = 0, neutralCount = 0, badCount = 0, totalScore = 0, hardStopCount = 0;
+        const sectionData = [];
+
+        sections.forEach((section, sectionIndex) => {
+          let sectionScore = 0, answered = 0, sectionBad = 0;
+          section.items.forEach((item, itemIndex) => {
+            const key = `${sectionIndex}-${itemIndex}`;
+            const answer = answers[key];
+            if (!answer) return;
+            answered += 1;
+            totalScore += choiceMap[answer];
+            sectionScore += choiceMap[answer];
+            if (answer === 'good') goodCount += 1;
+            if (answer === 'neutral') neutralCount += 1;
+            if (answer === 'bad') { badCount += 1; sectionBad += 1; }
+            if (item.hardStop && answer === 'bad') hardStopCount += 1;
+          });
+
+          sectionData.push({ title: section.title, score: sectionScore, max: section.items.length * 2, answered, total: section.items.length, bad: sectionBad });
+          const sectionScoreEl = document.getElementById(`section-${sectionIndex}-score`);
+          if (sectionScoreEl) sectionScoreEl.querySelector('strong').textContent = `${sectionScore} / ${section.items.length * 2}`;
+        });
+
+        const maxScore = totalItems * 2;
+        const completion = totalItems ? Math.round((answeredItems / totalItems) * 100) : 0;
+        progressFill.style.width = `${completion}%`;
+        completionText.textContent = `${completion}%`;
+        goodCountEl.textContent = goodCount;
+        neutralCountEl.textContent = neutralCount;
+        badCountEl.textContent = badCount;
+        totalScoreEl.textContent = totalScore;
+        maxScoreEl.textContent = maxScore;
+        hardStopCountEl.textContent = hardStopCount;
+
+        updateResultState({ answeredItems, totalItems, totalScore, maxScore, hardStopCount, badCount, goodCount, neutralCount, sectionData });
+      }
+
+      function updateResultState({ answeredItems, totalItems, totalScore, maxScore, hardStopCount, badCount, goodCount, neutralCount, sectionData }) {
+        const t = getT();
+        statusBadge.className = 'status-badge';
+        renderSectionBreakdown(sectionData, answeredItems);
+
+        if (answeredItems === 0) {
+          statusBadge.classList.add('status-caution');
+          statusBadge.textContent = t.startAnswering;
+          resultText.textContent = currentLang === 'bg'
+            ? 'Попълни чеклиста и панелът ще покаже дали този човек изглежда спокоен и в синхрон с теб, смесен и за наблюдение, или емоционално скъп за енергията ти.'
+            : 'Fill out the checklist and this panel will tell you whether this person looks calm and aligned for you, mixed and worth watching, or emotionally costly.';
+          resultSubtitle.textContent = currentLang === 'bg'
+            ? 'Ще получиш и по-ясно обяснение какво означава резултатът, какво работи, какво е рисково и как да продължиш.'
+            : 'You will also get a clearer explanation of what the score means, what may be working, what may be risky, and how to move forward.';
+          meaningText.textContent = currentLang === 'bg'
+            ? 'Чеклистът показва дали тази динамика се усеща стабилна, смесена или емоционално тежка за теб.'
+            : 'Answering the checklist will show whether this dynamic feels grounded, mixed, or emotionally expensive for you.';
+          patternText.textContent = currentLang === 'bg'
+            ? 'Приложението ще различи дали връзката изглежда спокойна и взаимна, непоследователна и неясна, или интензивна по начин, който ти струва енергия.'
+            : 'The app will identify whether the connection looks calm and reciprocal, inconsistent and unclear, or intense in a way that may cost you energy.';
+          nextStepText.textContent = currentLang === 'bg'
+            ? 'След като попълниш достатъчно отговори, ще видиш дали да продължиш, да забавиш и наблюдаваш, или да се отдръпнеш рано.'
+            : 'Once enough answers are filled, you will see whether to keep exploring, slow down and observe, or step back early.';
+          setFocusList(t.focusDefault);
+          return;
+        }
+
+        if (answeredItems < totalItems) {
+          statusBadge.classList.add('status-caution');
+          statusBadge.textContent = t.partialResult;
+          resultText.textContent = currentLang === 'bg'
+            ? 'Вече имаш ранен сигнал, но пълният модел още не се вижда.'
+            : 'You already have an early signal, but the full pattern is not visible yet.';
+          resultSubtitle.textContent = currentLang === 'bg'
+            ? 'Частичните отговори могат да покажат химия или напрежение, но все още може да изпускат последователност, уважение или силни червени флагове.'
+            : 'Partial answers can show chemistry or tension, but they may still miss consistency, respect, or hard-stop patterns.';
+          meaningText.textContent = currentLang === 'bg'
+            ? `Дотук имаш ${goodCount} добри, ${neutralCount} неутрални и ${badCount} лоши отговора. Това показва посока, но не и окончателен извод.`
+            : `So far you have ${goodCount} good, ${neutralCount} neutral, and ${badCount} bad answers. This suggests an early direction, not a final conclusion.`;
+          patternText.textContent = currentLang === 'bg'
+            ? 'На този етап обърни внимание кои секции се усещат най-лесни и кои най-колебливи. Ранното объркване често е по-важно от ранната химия.'
+            : 'At this stage, pay attention to which sections feel easiest and which feel shaky. Early confusion usually matters more than early chemistry.';
+          nextStepText.textContent = currentLang === 'bg'
+            ? 'Довърши чеклиста след още едно взаимодействие. Не обяснявай червените флагове твърде рано.'
+            : 'Finish the checklist after another interaction. Try not to explain away red flags too early.';
+          setFocusList(buildPartialFocus(sectionData));
+          return;
+        }
+
+        const percentage = maxScore ? (totalScore / maxScore) * 100 : 0;
+        const strongestSection = getStrongestSection(sectionData);
+        const weakestSection = getWeakestSection(sectionData);
+
+        if (hardStopCount >= 2 || badCount >= 7 || percentage < 45) {
+          statusBadge.classList.add('status-stop');
+          statusBadge.textContent = t.stepBack;
+          resultText.textContent = currentLang === 'bg'
+            ? 'Този модел изглежда изтощаващ за теб: твърде много объркване, напрежение, тригъри или липса на уважение.'
+            : 'This pattern looks draining for you: too much confusion, tension, triggering, or lack of respect.';
+          resultSubtitle.textContent = currentLang === 'bg'
+            ? 'Дори да има привличане, емоционалната или менталната цена изглежда твърде висока, за да е безопасно и устойчиво.'
+            : 'Even if attraction exists, the emotional or mental cost appears too high for this dynamic to feel safe and sustainable.';
+          meaningText.textContent = currentLang === 'bg'
+            ? `Отговорите ти показват, че връзката по-скоро активира системата ти, отколкото да я регулира. ${weakestSection ? `${weakestSection.title} е най-слабата зона в момента.` : t.hardStopFallback}`
+            : `Your answers suggest the relationship may be activating your system instead of regulating it. ${weakestSection ? `${weakestSection.title} is the weakest area right now.` : t.hardStopFallback}`;
+          patternText.textContent = currentLang === 'bg'
+            ? 'Това обикновено сочи към връзка, която се усеща интензивна, но нестабилна. С времето може да анализираш повече, да се нагаждаш повече и да се чувстваш по-малко като себе си.'
+            : 'This usually points to a connection that feels intense but unstable. You may end up analyzing more, adapting more, and feeling less like yourself over time.';
+          nextStepText.textContent = currentLang === 'bg'
+            ? 'Не се опитвай да спасяваш модела с надежда или химия. Дай си пространство, наблюдавай от дистанция и виж дали уважение, яснота и стабилност се появяват естествено без натиск.'
+            : 'Do not try to rescue the pattern with hope or chemistry. Create space, observe from distance, and see whether respect, clarity, and stability appear naturally without pressure.';
+          setFocusList(currentLang === 'bg'
+            ? [
+                'Забележи дали изпитваш облекчение, когато се отдръпнеш. Облекчението е важна информация.',
+                'Не преговаряй с повтарящо се объркване или неуважение.',
+                'Ако силните червени флагове продължават да се появяват, повярвай на модела рано.',
+                weakestSection ? `Обърни специално внимание на ${weakestSection.title.toLowerCase()}, защото там динамиката се разпада най-много.` : 'Гледай най-слабата зона, вместо да се фиксираш само върху привличането.'
+              ]
+            : [
+                'Notice whether you feel relief when you take distance. Relief is important data.',
+                'Do not negotiate with repeated confusion or disrespect.',
+                'If hard-stop items keep showing up, believe the pattern early.',
+                weakestSection ? `Pay special attention to ${weakestSection.title.toLowerCase()} because that is where the connection is breaking down most.` : 'Pay attention to the weakest area instead of focusing only on attraction.'
+              ]);
+          return;
+        }
+
+        if (hardStopCount === 1 || badCount >= 4 || percentage < 72) {
+          statusBadge.classList.add('status-caution');
+          statusBadge.textContent = t.caution;
+          resultText.textContent = currentLang === 'bg'
+            ? 'Тук има смесен модел. Някои части може да се усещат добре, но връзката още не е последователно ясна.'
+            : 'There is a mixed pattern here. Some parts may feel good, but the connection is not consistently clear yet.';
+          resultSubtitle.textContent = currentLang === 'bg'
+            ? 'Това не е автоматично „не“, но и не е чисто „да“. Основният риск е да продължиш по-бързо, отколкото доказателствата позволяват.'
+            : 'This is not an automatic no, but it is not a clean yes either. The main risk is moving forward faster than the evidence supports.';
+          meaningText.textContent = currentLang === 'bg'
+            ? `Има достатъчно положителни сигнали, за да останеш любопитен, но и достатъчно слаби сигнали, за да бъдеш внимателен. ${strongestSection ? `${strongestSection.title} изглежда най-силна.` : ''} ${weakestSection ? `${weakestSection.title} има най-много нужда от внимание.` : ''}`.trim()
+            : `There are enough positive signs to stay curious, but enough weak signals to stay careful. ${strongestSection ? `${strongestSection.title} looks strongest.` : ''} ${weakestSection ? `${weakestSection.title} needs the most attention.` : ''}`.trim();
+          patternText.textContent = currentLang === 'bg'
+            ? 'Това обикновено означава, че връзката има потенциал, но все още съдържа непоследователност, неяснота или повтаряща се точка на триене, която по-късно може да нарасне.'
+            : 'This usually means the connection has potential, but still contains inconsistency, uncertainty, or one repeating friction point that can grow later.';
+          nextStepText.textContent = currentLang === 'bg'
+            ? 'Забави. Наблюдавай последователност във времето, а не една добра среща. Остави поведението да стане по-ясно, преди да инвестираш повече емоционално.'
+            : 'Slow down. Watch for consistency across time, not one good interaction. Let their behavior become clearer before you invest more emotionally.';
+          setFocusList(currentLang === 'bg'
+            ? [
+                'Не запълвай празнините с фантазия, когато данните са смесени.',
+                'Търси повтарящо се спокойствие, а не случайна интензивност.',
+                weakestSection ? `Попитай се дали ${weakestSection.title.toLowerCase()} се подобрява естествено през следващите няколко взаимодействия.` : 'Наблюдавай най-слабата секция през следващите няколко взаимодействия.',
+                'Ако тялото ти става по-ясно с времето, това е добър знак. Ако става по-объркано, това също е важна информация.'
+              ]
+            : [
+                'Do not fill gaps with fantasy when the data is mixed.',
+                'Look for repeated calm, not occasional intensity.',
+                weakestSection ? `Ask yourself whether ${weakestSection.title.toLowerCase()} improves naturally over the next few interactions.` : 'Watch the weakest section over the next few interactions.',
+                'If your body gets clearer with time, that is a good sign. If it gets more confused, that matters.'
+              ]);
+          return;
+        }
+
+        statusBadge.classList.add('status-strong');
+        statusBadge.textContent = t.strongMatch;
+        resultText.textContent = currentLang === 'bg'
+          ? 'Този човек изглежда по-спокоен, по-ясен и по-уважителен към системата ти.'
+          : 'This person looks calmer, clearer, and more respectful for your system.';
+        resultSubtitle.textContent = currentLang === 'bg'
+          ? 'Общият модел показва повече регулация, отколкото объркване — точно върху това искаш да стъпиш.'
+          : 'The overall pattern suggests more regulation than confusion, which is exactly what you want to build on.';
+        meaningText.textContent = currentLang === 'bg'
+          ? `Отговорите ти показват здравословен баланс между спокойствие, яснота и уважение. ${strongestSection ? `${strongestSection.title} изпъква като най-силната зона.` : 'Най-силните секции подкрепят заземена връзка.'}`
+          : `Your answers show a healthy balance of calm, clarity, and respect. ${strongestSection ? `${strongestSection.title} stands out as the strongest area.` : 'The strongest sections support a grounded connection.'}`;
+        patternText.textContent = currentLang === 'bg'
+          ? 'Това обикновено сочи към връзка, в която можеш да останеш себе си, да разбираш къде стоиш и да се чувстваш достатъчно сигурен, за да оставиш привличането да расте без емоционален хаос.'
+          : 'This usually points to a connection where you can stay yourself, understand where you stand, and feel safe enough to let attraction grow without emotional chaos.';
+        nextStepText.textContent = currentLang === 'bg'
+          ? 'Продължи да опознаваш, но остани заземен. Силен резултат означава да вървиш напред с откритост и наблюдение, а не с бързане. Нека последователността потвърди това, което резултатът вече подсказва.'
+          : 'Keep exploring, but stay grounded. A strong result means continue with openness and observation, not rush. Let consistency confirm what the score already suggests.';
+        setFocusList(currentLang === 'bg'
+          ? [
+              'Продължи да проверяваш дали спокойствието остава с времето.',
+              'Наблюдавай дали все още се чувстваш уважаван, когато има стрес, не само когато е лесно.',
+              'Позволи на връзката да се задълбочава естествено, вместо да насилваш сигурност твърде рано.',
+              weakestSection ? `Дори при силен match, наблюдавай ${weakestSection.title.toLowerCase()}, за да остане връзката балансирана.` : 'Наблюдавай по-малките слаби места, за да остане връзката балансирана.'
+            ]
+          : [
+              'Keep checking whether calm stays present over time.',
+              'Notice whether you still feel respected when there is stress, not only when things are easy.',
+              'Let the relationship deepen naturally instead of forcing certainty too early.',
+              weakestSection ? `Even in a strong match, keep an eye on ${weakestSection.title.toLowerCase()} so the connection stays balanced.` : 'Keep observing the smaller weak spots so the connection stays balanced.'
+            ]);
+      }
+
+      function setFocusList(items) {
+        focusList.innerHTML = items.map((item) => `<li>${item}</li>`).join('');
+      }
+
+      function renderSectionBreakdown(sectionData, answeredItems) {
+        const t = getT();
+        if (!answeredItems) {
+          sectionBreakdown.innerHTML = '';
+          return;
+        }
+
+        sectionBreakdown.innerHTML = sectionData.map((section) => {
+          const percent = section.max ? Math.round((section.score / section.max) * 100) : 0;
+          const state = section.answered < section.total
+            ? t.breakdownIncomplete
+            : percent >= 75
+              ? t.breakdownStrong
+              : percent >= 50
+                ? t.breakdownMixed
+                : t.breakdownWeak;
+
+          return `
+            <div class="breakdown-row">
+              <div class="breakdown-head">
+                <strong>${section.title}</strong>
+                <span>${section.score} / ${section.max}</span>
+              </div>
+              <p>${state}</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function getStrongestSection(sectionData) {
+        const completed = sectionData.filter((section) => section.answered === section.total);
+        if (!completed.length) return null;
+        return [...completed].sort((a, b) => (b.score / b.max) - (a.score / a.max))[0];
+      }
+
+      function getWeakestSection(sectionData) {
+        const completed = sectionData.filter((section) => section.answered === section.total);
+        if (!completed.length) return null;
+        return [...completed].sort((a, b) => (a.score / a.max) - (b.score / b.max))[0];
+      }
+
+      function buildPartialFocus(sectionData) {
+        const weakestStarted = [...sectionData]
+          .filter((section) => section.answered > 0)
+          .sort((a, b) => (a.score / Math.max(a.max, 1)) - (b.score / Math.max(b.max, 1)))[0];
+
+        if (currentLang === 'bg') {
+          const notes = [
+            'Не прави окончателен извод от частични данни, но забележи как реагира тялото ти още сега.',
+            'Ако объркването се появява рано, не го наричай автоматично дълбочина.'
+          ];
+          if (weakestStarted) notes.push(`В момента ${weakestStarted.title.toLowerCase()} изглежда най-несигурна, затова наблюдавай тази зона при следващото взаимодействие.`);
+          notes.push('Довърши всички секции след още едно реално взаимодействие и сравни дали моделът става по-спокоен или по-тежък.');
+          return notes;
+        }
+
+        const notes = [
+          'Do not make a final decision from partial data, but do notice how your body is reacting already.',
+          'If confusion shows up early, do not automatically label it as depth.'
+        ];
+        if (weakestStarted) notes.push(`Right now ${weakestStarted.title.toLowerCase()} looks most uncertain, so pay attention there in the next interaction.`);
+        notes.push('Finish all sections after another real interaction and compare whether the pattern gets calmer or heavier.');
+        return notes;
+      }
+
+      resetBtn.addEventListener('click', () => {
+        Object.keys(answers).forEach((key) => delete answers[key]);
+        renderSections();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      summaryBtn.addEventListener('click', () => {
+        document.getElementById('summarySection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      langBtn.addEventListener('click', () => {
+        currentLang = currentLang === 'en' ? 'bg' : 'en';
+        applyStaticTranslations();
+        renderSections();
+      });
+
+      applyStaticTranslations();
+      renderSections();
+    </script>
+  </body>
+</html>
